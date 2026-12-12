@@ -1,3 +1,4 @@
 flask
 werkzeug
 vercel
+vercel-blob==0.6.4
