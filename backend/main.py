@@ -29,9 +29,12 @@ COMPANY_NAME = "PayEase"
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
-# Use Vercel's temporary writable directory when deployed
-if os.environ.get("VERCEL"):
+IS_VERCEL = os.environ.get("VERCEL") == "1"
+
+if IS_VERCEL:
     DATA_DIR = "/tmp/data"
+
+    from vercel.blob import sync as blob
 else:
     DATA_DIR = os.path.join(BASE_DIR, "data")
 
@@ -128,8 +131,51 @@ class DuplicatePayrollError(PayrollError):
 # SECTION 3: FILE HANDLING HELPERS (JSON)
 # =====================================================================
 def read_json_list(file_path):
-    """Read a JSON list safely; create empty list if missing, back up if broken."""
     os.makedirs(DATA_DIR, exist_ok=True)
+
+    if IS_VERCEL:
+        filename = os.path.basename(file_path)
+        blob_path = "payease-data/" + filename
+
+        try:
+            result = blob.get_blob(
+                blob_path,
+                access="private"
+            )
+            data = json.loads(result.body.decode("utf-8"))
+
+        except blob.BlobNotFoundError:
+            seed_path = os.path.join(
+                BASE_DIR, "data", filename
+            )
+
+            if os.path.exists(seed_path):
+                with open(seed_path, "r", encoding="utf-8") as file:
+                    data = json.load(file)
+            else:
+                data = []
+
+            if not isinstance(data, list):
+                raise PayrollError(
+                    filename + " must contain a JSON list."
+                )
+
+            write_json_file(file_path, data)
+            return data
+
+        except (ValueError, UnicodeDecodeError):
+            raise PayrollError(
+                filename + " is corrupted in cloud storage."
+            )
+
+        if not isinstance(data, list):
+            raise PayrollError(
+                filename + " must contain a JSON list."
+            )
+
+        return data
+
+    # Normal local JSON storage
     if not os.path.exists(file_path):
         write_json_file(file_path, [])
         return []
@@ -137,51 +183,86 @@ def read_json_list(file_path):
     try:
         with open(file_path, "r", encoding="utf-8") as file:
             data = json.load(file)
+
         if not isinstance(data, list):
             raise ValueError("Expected JSON list")
+
         return data
+
     except (ValueError, OSError):
-        backup_name = file_path + ".corrupt-" + datetime.now().strftime("%Y%m%d%H%M%S")
+        backup_name = (
+            file_path + ".corrupt-" +
+            datetime.now().strftime("%Y%m%d%H%M%S")
+        )
+
         try:
             os.replace(file_path, backup_name)
-            print("WARNING: " + os.path.basename(file_path) + " was invalid. Backup: " + os.path.basename(backup_name))
+            print("WARNING: Corrupted file backed up.")
         except OSError:
-            raise PayrollError(os.path.basename(file_path) + " is corrupted and could not be backed up.")
+            raise PayrollError(
+                "JSON file is corrupted and could not be backed up."
+            )
+
         return []
 
 
 def write_json_file(file_path, data):
-    """Write JSON atomically using a temporary file."""
+
+    if IS_VERCEL:
+        filename = os.path.basename(file_path)
+
+        blob.put_blob(
+            "payease-data/" + filename,
+            json.dumps(data, indent=4).encode("utf-8"),
+            access="private",
+            content_type="application/json",
+            allow_overwrite=True
+        )
+        return
+
+    # Normal local JSON storage
     temp_path = file_path + ".tmp"
+
     try:
         os.makedirs(os.path.dirname(file_path), exist_ok=True)
+
         with open(temp_path, "w", encoding="utf-8") as file:
             json.dump(data, file, indent=4)
-        os.replace(temp_path, file_path)
-    except OSError:
-        raise PayrollError("Could not save data to file. Check folder permissions.")
 
+        os.replace(temp_path, file_path)
+
+    except OSError:
+        raise PayrollError(
+            "Could not save data to file. Check folder permissions."
+        )
 
 def get_secret_key():
-    """Return secret key from environment, data file, or temporary fallback."""
+
     env_key = os.environ.get("PAYEASE_SECRET_KEY")
+
     if env_key:
         return env_key
-    try:
-        os.makedirs(DATA_DIR, exist_ok=True)
-        if os.path.exists(SECRET_KEY_FILE):
-            with open(SECRET_KEY_FILE, "r", encoding="utf-8") as file:
-                saved = file.read().strip()
-            if saved:
-                return saved
-        new_key = secrets.token_hex(32)
-        with open(SECRET_KEY_FILE, "w", encoding="utf-8") as file:
-            file.write(new_key)
-        return new_key
-    except OSError:
-        return secrets.token_hex(32)
 
+    if IS_VERCEL:
+        raise RuntimeError(
+            "PAYEASE_SECRET_KEY is missing from Vercel."
+        )
 
+    os.makedirs(DATA_DIR, exist_ok=True)
+
+    if os.path.exists(SECRET_KEY_FILE):
+        with open(SECRET_KEY_FILE, "r", encoding="utf-8") as file:
+            saved = file.read().strip()
+
+        if saved:
+            return saved
+
+    new_key = secrets.token_hex(32)
+
+    with open(SECRET_KEY_FILE, "w", encoding="utf-8") as file:
+        file.write(new_key)
+
+    return new_key
 # =====================================================================
 # SECTION 4: VALIDATION AND PROFILE HELPERS
 # =====================================================================
