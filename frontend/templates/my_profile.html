@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}My Profile{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>My profile</h1><p>Welcome, {{ current_user.username }}.</p></div></div>
+<div class="card">
+  {% if employee %}
+  <dl class="detail-grid detail">
+    <div><dt>Employee ID</dt><dd>{{ employee.employee_id }}</dd></div>
+    <div><dt>Name</dt><dd>{{ employee.name }}</dd></div>
+    <div><dt>Job role</dt><dd>{{ employee.job_role }}</dd></div>
+    <div><dt>Department</dt><dd>{{ department.name if department else 'Not assigned' }}</dd></div>
+    <div><dt>Status</dt><dd><span class="badge badge-green">{{ employee.profile.status }}</span></dd></div>
+  </dl>
+  {% else %}<div class="empty"><h3>No employee record is linked to this account</h3></div>{% endif %}
+</div>
+{% endblock %}

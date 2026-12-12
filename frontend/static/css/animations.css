@@ -1,0 +1,237 @@
+
+/* =========================================
+   PAYROLL SYSTEM - ANIMATIONS
+   ========================================= */
+
+/* Page Entrance */
+main,
+.main,
+.content {
+    animation: fadeUp .6s ease backwards;
+}
+
+.content > * {
+    animation: fadeUp .6s ease backwards;
+}
+
+/* Sidebar Navigation */
+nav li,
+.nav li {
+    animation: slideIn .5s ease backwards;
+    animation-delay: calc(var(--i, 0) * 70ms);
+}
+
+nav a,
+.nav a {
+    transition: transform .25s;
+}
+
+nav a:hover,
+.nav a:hover {
+    transform: translateX(6px);
+}
+
+/* Cards and Statistics */
+.card,
+.stats > *,
+.stat {
+    animation: popIn .6s cubic-bezier(.2,.8,.3,1.2) backwards;
+    animation-delay: calc(var(--i, 0) * 100ms);
+    transition: transform .25s, box-shadow .25s;
+}
+
+.stats > *:hover,
+.stat:hover {
+    transform: translateY(-8px) scale(1.03);
+    box-shadow: 0 14px 30px rgba(37,99,235,.25);
+}
+
+.card:hover {
+    box-shadow: 0 10px 28px rgba(37,99,235,.15);
+}
+
+/* Table Rows */
+.table tbody tr {
+    animation: slideIn .45s ease backwards;
+    animation-delay: calc(var(--i, 0) * 60ms);
+    transition: background .2s;
+}
+
+.table tbody tr:hover {
+    background: rgba(37,99,235,.08);
+}
+
+/* Buttons */
+.btn {
+    position: relative;
+    overflow: hidden;
+    transition: transform .2s, box-shadow .2s;
+}
+
+.btn:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 18px rgba(0,0,0,.18);
+}
+
+.btn:active {
+    transform: scale(.95);
+}
+
+/* Button Ripple Effect */
+.ripple {
+    position: absolute;
+    border-radius: 50%;
+    pointer-events: none;
+    background: rgba(255,255,255,.55);
+    transform: scale(0);
+    animation: ripple .6s ease-out forwards;
+}
+
+.btn-outline .ripple {
+    background: rgba(37,99,235,.25);
+}
+
+/* Button Loading */
+.btn.is-loading {
+    pointer-events: none;
+    opacity: .8;
+}
+
+.btn.is-loading::after {
+    content: "";
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    margin-left: 8px;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: spin .7s linear infinite;
+}
+
+/* Inputs */
+.input {
+    transition: box-shadow .25s, transform .25s;
+}
+
+.input:focus {
+    box-shadow: 0 0 0 4px rgba(37,99,235,.25);
+    transform: scale(1.015);
+}
+
+/* Error Shake */
+.shake {
+    animation: shake .45s ease;
+}
+
+/* Notifications and Messages */
+.notice,
+.flash,
+.alert {
+    animation: dropIn .6s cubic-bezier(.2,.8,.3,1.3) backwards;
+}
+
+/* Badges */
+.badge {
+    animation: popIn .5s ease .3s backwards;
+}
+
+/* Empty States */
+.empty {
+    animation: float 3s ease-in-out infinite;
+}
+
+/* Login Page Background Bubbles */
+.bubble {
+    position: fixed;
+    bottom: -120px;
+    border-radius: 50%;
+    z-index: -1;
+    background: rgba(37,99,235,.18);
+    pointer-events: none;
+    animation: rise linear infinite;
+}
+
+/* =========================================
+   KEYFRAMES
+   ========================================= */
+
+@keyframes fadeUp {
+    from {
+        opacity: 0;
+        transform: translateY(24px);
+    }
+}
+
+@keyframes slideIn {
+    from {
+        opacity: 0;
+        transform: translateX(-30px);
+    }
+}
+
+@keyframes popIn {
+    from {
+        opacity: 0;
+        transform: scale(.85);
+    }
+}
+
+@keyframes dropIn {
+    from {
+        opacity: 0;
+        transform: translateY(-30px);
+    }
+}
+
+@keyframes ripple {
+    to {
+        transform: scale(2.5);
+        opacity: 0;
+    }
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes float {
+    50% {
+        transform: translateY(-8px);
+    }
+}
+
+@keyframes rise {
+    to {
+        transform: translateY(-120vh) rotate(360deg);
+    }
+}
+
+@keyframes shake {
+    20%, 60% {
+        transform: translateX(-9px);
+    }
+
+    40%, 80% {
+        transform: translateX(9px);
+    }
+}
+
+/* =========================================
+   ACCESSIBILITY
+   ========================================= */
+
+@media (prefers-reduced-motion: reduce), print {
+    *,
+    *::before,
+    *::after {
+        animation: none !important;
+        transition: none !important;
+    }
+
+    .bubble {
+        display: none;
+    }
+}

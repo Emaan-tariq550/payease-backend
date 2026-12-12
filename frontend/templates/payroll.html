@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% block title %}Calculate Payroll{% endblock %}
+
+{% macro record_summary(r) %}
+  <dl class="detail-grid detail" style="margin-bottom:1rem">
+    <div><dt>Employee</dt><dd>{{ r.employee_name }}</dd></div>
+    <div><dt>Employee ID</dt><dd>{{ r.employee_id }}</dd></div>
+    <div><dt>Job role</dt><dd>{{ r.job_role }}</dd></div>
+    <div><dt>Type</dt><dd>{{ r.employee_type }}</dd></div>
+    <div><dt>Payroll period</dt><dd>{{ r.payroll_period }}</dd></div>
+    {% if r.employee_type == 'Part-Time' %}
+    <div><dt>Working hours</dt><dd>{{ r.working_hours }} @ {{ '{:,.2f}'.format(r.hourly_rate) }}/hr</dd></div>
+    {% endif %}
+  </dl>
+  <ul class="summary-list">
+    <li><span>Base pay</span><span class="num">{{ '{:,.2f}'.format(r.base_pay) }}</span></li>
+    <li><span>Bonus</span><span class="num">{{ '{:,.2f}'.format(r.bonus) }}</span></li>
+    <li><span>Gross salary</span><span class="num">{{ '{:,.2f}'.format(r.gross_salary) }}</span></li>
+    <li><span>Deductions</span><span class="num">{{ '{:,.2f}'.format(r.deductions) }}</span></li>
+    <li class="total"><span>Net salary</span><span class="num">{{ '{:,.2f}'.format(r.net_salary) }}</span></li>
+  </ul>
+{% endmacro %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Calculate payroll</h1>
+    <p>Calculate monthly pay for one employee. Each employee can have one active record per period.</p>
+  </div>
+  {% if can.view_history %}<a href="{{ url_for('history') }}" class="btn btn-outline">Payroll history</a>{% endif %}
+</div>
+
+<div class="two-col">
+  <div class="card">
+    <h2>Payroll details</h2>
+    {% if employees %}
+    <form method="post" action="{{ url_for('payroll') }}" class="validate" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="form-grid" style="grid-template-columns:1fr">
+        <div class="field">
+          <label for="payroll_employee">Employee</label>
+          <select class="input" id="payroll_employee" name="employee_id" required>
+            <option value="">Select employee</option>
+            {% for e in employees %}
+            <option value="{{ e.employee_id }}" data-type="{{ e.employee_type }}"
+                    {{ 'selected' if e.employee_id|lower == (selected_id or '')|lower }}>
+              {{ e.name }} ({{ e.employee_id }}) &ndash; {{ e.employee_type }}
+            </option>
+            {% endfor %}
+          </select>
+          <span class="error-text">Select an employee.</span>
+        </div>
+        <div class="field">
+          <label for="payroll_period">Payroll period</label>
+          <input class="input" type="month" id="payroll_period" name="payroll_period"
+                 value="{{ form.get('payroll_period') or current_period }}" required>
+          <span class="error-text">Choose a month.</span>
+        </div>
+        <div class="field hidden" id="hoursField">
+          <label for="working_hours">Working hours (this period)</label>
+          <input class="input" type="number" id="working_hours" name="working_hours" min="0" step="0.01"
+                 value="{{ form.get('working_hours', '') }}" data-required-when-visible>
+          <span class="hint">Needed for Part-Time employees only.</span>
+          <span class="error-text">Enter hours worked (0 or more).</span>
+        </div>
+        <div class="field">
+          <label for="bonus">Bonus</label>
+          <input class="input" type="number" id="bonus" name="bonus" min="0" step="0.01"
+                 value="{{ form.get('bonus', '') }}" placeholder="0">
+          <span class="error-text">Bonus cannot be negative.</span>
+        </div>
+        <div class="field">
+          <label for="deductions">Deductions</label>
+          <input class="input" type="number" id="deductions" name="deductions" min="0" step="0.01"
+                 value="{{ form.get('deductions', '') }}" placeholder="0">
+          <span class="error-text">Deductions cannot be negative.</span>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Calculate payroll</button>
+      </div>
+    </form>
+    {% else %}
+    <div class="empty">
+      <h3>No employees available</h3>
+      <p>Add an employee before calculating payroll.</p>
+      {% if can.add_employee %}<a href="{{ url_for('add_employee') }}" class="btn btn-accent">Add employee</a>{% endif %}
+    </div>
+    {% endif %}
+  </div>
+
+  <div>
+    {% if result %}
+    <div class="card">
+      <div class="card-head">
+        <h2>Payroll result</h2>
+        <span class="badge badge-green">Saved &middot; record #{{ result.record_id }}</span>
+      </div>
+      {{ record_summary(result) }}
+      <div class="form-actions" style="margin-top:1rem">
+        {% if can.generate_payslip %}
+        <a href="{{ url_for('payslip', record_id=result.record_id) }}" class="btn btn-accent">View payslip</a>
+        {% endif %}
+      </div>
+    </div>
+    {% elif existing_record %}
+    <div class="card">
+      <div class="card-head">
+        <h2>Existing payroll record</h2>
+        <span class="badge badge-amber">Record #{{ existing_record.record_id }}</span>
+      </div>
+      <div class="notice">Payroll already exists for this employee and period. Use the correction form below to replace it. The old record stays in history as superseded.</div>
+      {{ record_summary(existing_record) }}
+      {% if can.generate_payslip %}
+      <p><a href="{{ url_for('payslip', record_id=existing_record.record_id) }}">View existing payslip</a></p>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <h2>Correct payroll</h2>
+      <form method="post" action="{{ url_for('correct_payroll') }}" class="validate" novalidate
+            data-confirm="Correct this payroll? The current record will be marked as superseded.">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="employee_id" value="{{ existing_record.employee_id }}">
+        <input type="hidden" name="payroll_period" value="{{ existing_record.payroll_period }}">
+        <div class="form-grid" style="grid-template-columns:1fr">
+          {% if existing_record.employee_type == 'Part-Time' %}
+          <div class="field">
+            <label for="c_hours">Working hours</label>
+            <input class="input" type="number" id="c_hours" name="working_hours" min="0" step="0.01"
+                   value="{{ form.get('working_hours') or existing_record.working_hours }}" required>
+            <span class="error-text">Enter hours worked (0 or more).</span>
+          </div>
+          {% endif %}
+          <div class="field">
+            <label for="c_bonus">Bonus</label>
+            <input class="input" type="number" id="c_bonus" name="bonus" min="0" step="0.01"
+                   value="{{ form.get('bonus') or existing_record.bonus }}">
+            <span class="error-text">Bonus cannot be negative.</span>
+          </div>
+          <div class="field">
+            <label for="c_deductions">Deductions</label>
+            <input class="input" type="number" id="c_deductions" name="deductions" min="0" step="0.01"
+                   value="{{ form.get('deductions') or existing_record.deductions }}">
+            <span class="error-text">Deductions cannot be negative.</span>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-danger">Correct payroll</button>
+        </div>
+      </form>
+    </div>
+    {% else %}
+    <div class="card">
+      <div class="empty">
+        <h3>No result yet</h3>
+        <p>The calculated salary breakdown will appear here.</p>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

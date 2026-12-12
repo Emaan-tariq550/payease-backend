@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Dashboard</h1>
+    <p>Welcome back, {{ current_user.username }}. Here is an overview for {{ stats.current_period }}.</p>
+  </div>
+  {% if can.add_employee %}
+  <a href="{{ url_for('add_employee') }}" class="btn btn-primary">Add employee</a>
+  {% endif %}
+</div>
+
+{% if not can.view_employees %}
+<div class="card">
+  <h2>Welcome, {{ current_user.username }}</h2>
+  <p>Your personal dashboard (profile, attendance, leave and payslips) is added in the next steps.</p>
+</div>
+{% else %}
+<div class="stats">
+  <div class="stat">
+    <div class="label">Total employees</div>
+    <div class="value">{{ stats.total_employees }}</div>
+  </div>
+
+  <div class="stat">
+    <div class="label">Full-time employees</div>
+    <div class="value">{{ stats.full_time_count }}</div>
+  </div>
+
+  <div class="stat">
+    <div class="label">Part-time employees</div>
+    <div class="value">{{ stats.part_time_count }}</div>
+  </div>
+
+  {% if show_payroll %}
+  <div class="stat">
+    <div class="label">{{ stats.payroll_label }}</div>
+    <div class="value">{{ '{:,.2f}'.format(stats.total_net_payroll or 0) }}</div>
+    <div class="note">Period {{ stats.current_period }}</div>
+  </div>
+  {% endif %}
+
+  {% if is_super_admin %}
+  <div class="stat">
+    <div class="label">User accounts</div>
+    <div class="value">{{ account_count }}</div>
+    <div class="note">Admin and HR Manager accounts</div>
+  </div>
+  {% endif %}
+</div>
+
+{% if show_payroll %}
+<div class="card">
+  <div class="card-head">
+    <h2>Recent payroll records</h2>
+    {% if can.view_history %}
+    <a href="{{ url_for('history') }}" class="btn btn-outline btn-sm">View all history</a>
+    {% endif %}
+  </div>
+
+  {% if recent_records %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Employee</th>
+          <th>ID</th>
+          <th>Period</th>
+          <th class="num">Gross</th>
+          <th class="num">Deductions</th>
+          <th class="num">Net</th>
+          <th>Status</th>
+          <th></th>
+        </tr>
+      </thead>
+
+      <tbody>
+      {% for r in recent_records %}
+        <tr>
+          <td>{{ r.employee_name }}</td>
+          <td>{{ r.employee_id }}</td>
+          <td>{{ r.payroll_period }}</td>
+          <td class="num">{{ '{:,.2f}'.format(r.gross_salary) }}</td>
+          <td class="num">{{ '{:,.2f}'.format(r.deductions) }}</td>
+          <td class="num">
+            <strong>{{ '{:,.2f}'.format(r.net_salary) }}</strong>
+          </td>
+          <td>
+            {% if r.status == 'active' %}
+            <span class="badge badge-green">Active</span>
+            {% else %}
+            <span class="badge badge-grey">Superseded</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if can.generate_payslip %}
+            <a href="{{ url_for('payslip', record_id=r.record_id) }}">Payslip</a>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% else %}
+  <div class="empty">
+    <h3>No payroll records yet</h3>
+    <p>Calculate payroll for an employee to see it here.</p>
+    {% if can.calculate_payroll %}
+    <a href="{{ url_for('payroll') }}" class="btn btn-accent">Calculate payroll</a>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+{% endif %}
+
+{% endblock %}

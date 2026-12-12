@@ -1,0 +1,74 @@
+
+{% extends "base.html" %}
+{% block title %}Edit Employee{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Edit employee</h1>
+    <p>{{ employee.employee_id }} &middot; {{ employee.employee_type }}</p>
+  </div>
+</div>
+
+<div class="card form-narrow">
+  <form method="post" action="{{ url_for('edit_employee', employee_id=employee.employee_id) }}" class="validate" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+    <div class="form-grid">
+      <div class="field">
+        <label for="employee_id_view">Employee ID</label>
+        <input class="input" type="text" id="employee_id_view" value="{{ employee.employee_id }}" disabled>
+        <span class="hint">The ID cannot be changed.</span>
+      </div>
+
+      <div class="field">
+        <label for="type_view">Employee type</label>
+        <input class="input" type="text" id="type_view" value="{{ employee.employee_type }}" disabled>
+      </div>
+
+      <div class="field">
+        <label for="name">Employee name</label>
+        <input class="input" type="text" id="name" name="name" maxlength="60"
+               value="{{ request.form.get('name', employee.name) }}" required>
+        <span class="error-text">Enter the employee name.</span>
+      </div>
+
+      <div class="field">
+        <label for="job_role">Job role</label>
+        <input class="input" type="text" id="job_role" name="job_role" maxlength="60"
+               value="{{ request.form.get('job_role', employee.job_role) }}" required>
+        <span class="error-text">Enter the job role.</span>
+      </div>
+
+      {% if employee.employee_type == 'Full-Time' %}
+        {% set pay_name = 'monthly_salary' %}
+        {% set pay_label = 'Monthly salary' %}
+      {% else %}
+        {% set pay_name = 'hourly_rate' %}
+        {% set pay_label = 'Hourly rate' %}
+      {% endif %}
+
+      <div class="field">
+        <label for="{{ pay_name }}">{{ pay_label }}</label>
+
+        {% if can.view_salary %}
+        <input class="input" type="number" id="{{ pay_name }}" name="{{ pay_name }}" min="0" step="0.01"
+               value="{{ request.form.get(pay_name, employee.get_pay_rate()) }}" required>
+        <span class="error-text">Enter a value of 0 or more.</span>
+        {% else %}
+        <input class="input" type="number" id="{{ pay_name }}" name="{{ pay_name }}" min="0" step="0.01"
+               placeholder="Hidden for your role">
+        <span class="hint">Leave blank to keep the current value.</span>
+        {% endif %}
+      </div>
+    </div>
+
+    {% include "_profile_fields.html" %}
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Update employee</button>
+      <a href="{{ url_for('view_employees') }}" class="btn btn-outline">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

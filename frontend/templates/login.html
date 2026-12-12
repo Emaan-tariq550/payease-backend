@@ -1,0 +1,89 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Log in | {{ company_name }}</title>
+
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/animations.css') }}">
+</head>
+<body>
+
+<div class="auth-page">
+  <section class="auth-aside">
+    <div class="brand">
+      <span class="brand-mark">P</span> {{ company_name }}
+    </div>
+
+    <div>
+      <h2>Payroll that stays accurate and auditable.</h2>
+      <p>Manage employees, calculate monthly pay, correct mistakes without losing history, and print payslips.</p>
+    </div>
+
+    <small>&copy; {{ company_name }} Employee Payroll Management</small>
+  </section>
+
+  <section class="auth-main">
+    <div class="auth-card">
+      <h1>Log in</h1>
+      <p class="sub">Enter your account details to continue.</p>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+      <div class="flashes" role="status">
+        {% for category, message in messages %}
+        <div class="flash flash-{{ category if category in ['success', 'error'] else 'info' }}">
+          <span>{{ message }}</span>
+          <button type="button" class="flash-close" aria-label="Dismiss message">&times;</button>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+      {% endwith %}
+
+      {% if setup_needed %}
+      <div class="setup-box">
+        <strong>First-run setup required</strong>
+        <p style="margin:.35rem 0 .5rem">{{ setup_message }}</p>
+        <ol style="margin:0;padding-left:1.1rem">
+          <li>Stop the app (Ctrl + C).</li>
+          <li>Run <code>python main.py setup</code> in the <code>backend</code> folder.</li>
+          <li>Start the app again and log in.</li>
+        </ol>
+      </div>
+      {% endif %}
+
+      <form method="post" action="{{ url_for('login') }}" class="validate" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+        <div class="field">
+          <label for="username">Username</label>
+          <input class="input" type="text" id="username" name="username"
+                 autocomplete="username" required autofocus>
+          <span class="error-text">Enter your username.</span>
+        </div>
+
+        <div class="field">
+          <label for="password">Password</label>
+          <div class="input-group">
+            <input class="input" type="password" id="password" name="password"
+                   autocomplete="current-password" required>
+            <button type="button" class="toggle-pw"
+                    data-target="password" aria-pressed="false">Show</button>
+          </div>
+          <span class="error-text">Enter your password.</span>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block">Log in</button>
+      </form>
+    </div>
+  </section>
+</div>
+
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+<script src="{{ url_for('static', filename='js/animations.js') }}"></script>
+
+</body>
+</html>

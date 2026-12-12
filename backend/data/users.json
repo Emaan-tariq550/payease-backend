@@ -1,0 +1,16 @@
+[
+    {
+        "username": "super_admin",
+        "password_hash": "scrypt:32768:8:1$OROxdWDEDah6t59C$4f4f8d55dc9028d433c29f175466551bffb18bddc4b02e7fd3a308c49d3bb94531c000cc78315547a3b191fb5ee60772d6acf94618dcdc3087eaee064f67fa69",
+        "role": "super_admin",
+        "active": true,
+        "created_date": "2026-12-12 23:49:11"
+    },
+    {
+        "username": "emaan",
+        "password_hash": "scrypt:32768:8:1$PJKKLQZtnNleGHWR$a284f4014c051dfba945c921ca4eff2a479e4bab5c8fe525d90d387855be69e4bf4194ef5ebc71e1bdaaa6f80b7ac1d8807914d82ab50f16d4c3c3a35c0734b6",
+        "role": "hr_manager",
+        "active": true,
+        "created_date": "2026-12-13 00:04:36"
+    }
+]

@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Search Employees{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Search employees</h1>
+    <p>Find an employee by ID or name.</p>
+  </div>
+</div>
+
+<div class="card">
+  <form method="get" action="{{ url_for('search') }}" class="search-bar">
+    <input class="input" type="search" name="query" value="{{ query }}" placeholder="Employee ID or name" aria-label="Search employees" required autofocus>
+    <button type="submit" class="btn btn-primary">Search</button>
+  </form>
+</div>
+
+{% if results is not none %}
+<div class="card">
+  <div class="card-head"><h2>Results ({{ results|length }})</h2></div>
+  {% if results %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Employee ID</th><th>Name</th><th>Job role</th><th>Type</th>{% if can.view_salary %}<th>Salary</th>{% endif %}<th></th></tr>
+      </thead>
+      <tbody>
+      {% for e in results %}
+        <tr>
+          <td>{{ e.employee_id }}</td>
+          <td>{{ e.name }}</td>
+          <td>{{ e.job_role }}</td>
+          <td>{{ e.employee_type }}</td>
+          {% if can.view_salary %}<td class="num">{{ e.get_salary_info() }}</td>{% endif %}
+          <td><a class="btn btn-outline btn-sm" href="{{ url_for('employee_details', employee_id=e.employee_id) }}">View details</a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">
+    <h3>No matching employee</h3>
+    <p>Nothing matched "{{ query }}". Check the ID or try part of the name.</p>
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

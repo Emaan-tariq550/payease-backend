@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Payroll History{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Payroll history</h1>
+    <p>Newest records first. Corrected records stay visible as superseded.</p>
+  </div>
+  {% if can.calculate_payroll %}<a href="{{ url_for('payroll') }}" class="btn btn-primary">Calculate payroll</a>{% endif %}
+</div>
+
+<div class="card">
+  <form method="get" action="{{ url_for('history') }}" class="search-bar">
+    <input class="input" type="text" name="employee_id" value="{{ employee_id }}" placeholder="Filter by employee ID" aria-label="Filter by employee ID">
+    <button type="submit" class="btn btn-primary">Filter</button>
+    {% if employee_id %}<a href="{{ url_for('history') }}" class="btn btn-outline">Clear filter</a>{% endif %}
+  </form>
+</div>
+
+<div class="card">
+  {% if records %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Employee</th><th>ID</th><th>Period</th>
+          <th class="num">Gross</th><th class="num">Deductions</th><th class="num">Net</th>
+          <th>Status</th><th></th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for r in records %}
+        <tr>
+          <td>{{ r.employee_name }}</td>
+          <td>{{ r.employee_id }}</td>
+          <td>{{ r.payroll_period }}</td>
+          <td class="num">{{ '{:,.2f}'.format(r.gross_salary) }}</td>
+          <td class="num">{{ '{:,.2f}'.format(r.deductions) }}</td>
+          <td class="num"><strong>{{ '{:,.2f}'.format(r.net_salary) }}</strong></td>
+          <td>
+            {% if r.status == 'active' %}<span class="badge badge-green">Active</span>
+            {% else %}<span class="badge badge-grey">Superseded</span>{% endif %}
+          </td>
+          <td>{% if can.generate_payslip %}<a class="btn btn-outline btn-sm" href="{{ url_for('payslip', record_id=r.record_id) }}">Payslip</a>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">
+    {% if employee_id %}
+    <h3>No records for "{{ employee_id }}"</h3>
+    <p>Check the employee ID or clear the filter.</p>
+    {% else %}
+    <h3>No payroll history yet</h3>
+    <p>Records appear here after you calculate payroll.</p>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

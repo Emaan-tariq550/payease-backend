@@ -1,0 +1,18 @@
+# Python & virtual environment
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+env/
+
+# Secrets & local data files
+backend/data/secret_key.txt
+backend/data/*.corrupt-*
+backend/data/*.tmp
+.env
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Activity Log{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Activity log</h1>
+    <p>The {{ logs|length }} most recent system activities, newest first.</p>
+  </div>
+</div>
+
+<div class="card">
+  {% if logs %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>ID</th><th>Date and time</th><th>User</th><th>Role</th><th>Action</th></tr>
+      </thead>
+      <tbody>
+      {% for l in logs %}
+        <tr>
+          <td>{{ l.activity_id }}</td>
+          <td>{{ l.timestamp }}</td>
+          <td><strong>{{ l.username }}</strong></td>
+          <td>{{ role_labels.get(l.role, l.role) }}</td>
+          <td>{{ l.action }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty"><h3>No activity yet</h3><p>Actions such as logins, employee changes and payroll will be listed here.</p></div>
+  {% endif %}
+</div>
+{% endblock %}

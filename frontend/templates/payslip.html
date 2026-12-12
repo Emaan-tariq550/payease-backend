@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Payslip #{{ record.record_id }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Payslip</h1>
+    <p>{{ record.employee_name }} &middot; {{ record.payroll_period }}</p>
+  </div>
+  <div class="btn-row no-print">
+    <a href="{{ url_for('history') }}" class="btn btn-outline">Back to history</a>
+    <button type="button" class="btn btn-primary" data-print>Print payslip</button>
+  </div>
+</div>
+
+<article class="payslip">
+  <div class="payslip-head">
+    <div>
+      <div class="company">{{ company_name }}</div>
+      <div style="color:var(--muted)">Employee Payroll Management</div>
+    </div>
+    <div class="doc">
+      <strong style="color:var(--navy);font-size:1.1rem">PAYSLIP</strong><br>
+      Record #{{ record.record_id }}<br>
+      Period: {{ record.payroll_period }}
+    </div>
+  </div>
+
+  {% if record.status == 'superseded' %}
+  <div class="notice">This record has been superseded by a corrected payroll record.</div>
+  {% endif %}
+
+  <h3>Employee information</h3>
+  <dl class="detail-grid detail">
+    <div><dt>Employee name</dt><dd>{{ record.employee_name }}</dd></div>
+    <div><dt>Employee ID</dt><dd>{{ record.employee_id }}</dd></div>
+    <div><dt>Job role</dt><dd>{{ record.job_role or (employee.job_role if employee else '-') }}</dd></div>
+    <div><dt>Employee type</dt><dd>{{ record.employee_type }}</dd></div>
+    <div><dt>Payroll period</dt><dd>{{ record.payroll_period }}</dd></div>
+    {% if record.employee_type == 'Part-Time' %}
+    <div><dt>Hours / rate</dt><dd>{{ record.working_hours }} h &times; {{ '{:,.2f}'.format(record.hourly_rate) }}</dd></div>
+    {% endif %}
+  </dl>
+
+  <h3>Earnings and deductions</h3>
+  <div class="table-wrap">
+    <table class="table">
+      <tbody>
+        <tr><td>Base pay</td><td class="num">{{ '{:,.2f}'.format(record.base_pay) }}</td></tr>
+        <tr><td>Bonus</td><td class="num">{{ '{:,.2f}'.format(record.bonus) }}</td></tr>
+        <tr><td><strong>Gross salary</strong></td><td class="num"><strong>{{ '{:,.2f}'.format(record.gross_salary) }}</strong></td></tr>
+        <tr><td>Deductions</td><td class="num">- {{ '{:,.2f}'.format(record.deductions) }}</td></tr>
+        <tr style="background:var(--accent-soft)">
+          <td><strong>Net salary</strong></td>
+          <td class="num"><strong style="font-size:1.15rem">{{ '{:,.2f}'.format(record.net_salary) }}</strong></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="payslip-foot">
+    Calculation date: {{ record.calculation_date or '-' }}<br>
+    This is a computer-generated payslip issued by {{ company_name }}.
+  </div>
+</article>
+{% endblock %}

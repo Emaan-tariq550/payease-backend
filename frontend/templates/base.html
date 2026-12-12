@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Dashboard{% endblock %} | {{ company_name }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/animations.css') }}">
+</head>
+<body>
+{% macro icon(name) -%}
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+  {%- if name == 'home' %}<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>
+  {%- elif name == 'users' %}<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/><path d="M16 4a4 4 0 010 8"/><path d="M18 15c2.5.6 4 2.4 4 6"/>
+  {%- elif name == 'plus' %}<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>
+  {%- elif name == 'search' %}<circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/>
+  {%- elif name == 'calc' %}<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/>
+  {%- elif name == 'history' %}<path d="M3 12a9 9 0 109-9 9 9 0 00-7 3.5"/><path d="M3 4v4h4"/><path d="M12 8v4l3 2"/>
+  {%- elif name == 'shield' %}<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>
+  {%- elif name == 'building' %}<path d="M4 21V4a1 1 0 011-1h9a1 1 0 011 1v17"/><path d="M15 9h4a1 1 0 011 1v11"/><path d="M8 7h3M8 11h3M8 15h3M3 21h18"/>
+  {%- elif name == 'list' %}<path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/>
+  {%- elif name == 'logout' %}<path d="M9 4H5a1 1 0 00-1 1v14a1 1 0 001 1h4"/><path d="M16 8l4 4-4 4M20 12H9"/>
+  {%- endif -%}
+  </svg>
+{%- endmacro %}
+
+<div class="app">
+  <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+    <div class="brand"><span class="brand-mark">P</span> {{ company_name }}</div>
+    <ul class="nav">
+      {% set ep = request.endpoint %}
+      {% if can.view_dashboard %}
+      <li><a href="{{ url_for('dashboard') }}" class="{{ 'active' if ep == 'dashboard' }}">{{ icon('home') }} Dashboard</a></li>
+      {% endif %}
+      {% if can.view_employees %}
+      <li><a href="{{ url_for('view_employees') }}" class="{{ 'active' if ep in ['view_employees', 'employee_details', 'edit_employee'] }}">{{ icon('users') }} Employees</a></li>
+      {% endif %}
+      {% if can.add_employee %}
+      <li><a href="{{ url_for('add_employee') }}" class="{{ 'active' if ep == 'add_employee' }}">{{ icon('plus') }} Add Employee</a></li>
+      {% endif %}
+      {% if can.search_employees %}
+      <li><a href="{{ url_for('search') }}" class="{{ 'active' if ep == 'search' }}">{{ icon('search') }} Search Employees</a></li>
+      {% endif %}
+      {% if can.calculate_payroll %}
+      <li><a href="{{ url_for('payroll') }}" class="{{ 'active' if ep in ['payroll', 'correct_payroll'] }}">{{ icon('calc') }} Calculate Payroll</a></li>
+      {% endif %}
+      {% if can.view_history %}
+      <li><a href="{{ url_for('history') }}" class="{{ 'active' if ep in ['history', 'payslip'] }}">{{ icon('history') }} Payroll History</a></li>
+      {% endif %}
+      {% if can.view_own_profile %}
+      <li><a href="{{ url_for('my_profile') }}">{{ icon('users') }} My Profile</a></li>
+      {% endif %}
+      {% if can.view_departments %}
+      <li><a href="{{ url_for('departments') }}" class="{{ 'active' if ep in ['departments', 'edit_department'] }}">{{ icon('building') }} Departments</a></li>
+      {% endif %}
+      {% if can.manage_users %}
+      <li><a href="{{ url_for('user_management') }}" class="{{ 'active' if ep == 'user_management' }}">{{ icon('shield') }} User Management</a></li>
+      {% endif %}
+      {% if can.view_activity_logs %}
+      <li><a href="{{ url_for('activity_logs') }}" class="{{ 'active' if ep == 'activity_logs' }}">{{ icon('list') }} Activity Log</a></li>
+      {% endif %}
+    </ul>
+    <div class="sidebar-foot">
+      <form method="post" action="{{ url_for('logout') }}" class="nav" style="padding:0;margin:0">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button type="submit" class="nav-link">{{ icon('logout') }} Logout</button>
+      </form>
+    </div>
+  </aside>
+  <div class="backdrop" id="sidebarBackdrop"></div>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="menu-btn" id="menuToggle" type="button" aria-label="Toggle navigation">&#9776;</button>
+        <strong>{% block topbar_title %}{{ self.title() }}{% endblock %}</strong>
+      </div>
+      {% if current_user %}
+      <div class="user-chip">
+        <div class="user-meta"><strong>{{ current_user.username }}</strong><span>{{ role_label }}</span></div>
+        <div class="avatar">{{ current_user.username[0]|upper }}</div>
+      </div>
+      {% endif %}
+    </header>
+
+    <main class="content">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+      <div class="flashes" role="status">
+        {% for category, message in messages %}
+        <div class="flash flash-{{ category if category in ['success', 'error'] else 'info' }}">
+          <span>{{ message }}</span>
+          <button type="button" class="flash-close" aria-label="Dismiss message">&times;</button>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+      {% endwith %}
+
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+<script src="{{ url_for('static', filename='js/animations.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

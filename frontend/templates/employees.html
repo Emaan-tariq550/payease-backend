@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Employees{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Employees</h1>
+    <p>{{ employees|length }} employee{{ '' if employees|length == 1 else 's' }} on record.</p>
+  </div>
+  <div class="btn-row">
+    {% if can.search_employees %}<a href="{{ url_for('search') }}" class="btn btn-outline">Search employees</a>{% endif %}
+    {% if can.add_employee %}<a href="{{ url_for('add_employee') }}" class="btn btn-primary">Add employee</a>{% endif %}
+  </div>
+</div>
+
+<div class="card">
+  {% if employees %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Employee ID</th><th>Name</th><th>Job role</th><th>Type</th>
+          {% if can.view_salary %}<th>Salary</th>{% endif %}
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for e in employees %}
+        <tr>
+          <td>{{ e.employee_id }}</td>
+          <td>{{ e.name }}</td>
+          <td>{{ e.job_role }}</td>
+          <td>
+            {% if e.employee_type == 'Full-Time' %}<span class="badge badge-blue">Full-Time</span>
+            {% else %}<span class="badge badge-amber">Part-Time</span>{% endif %}
+          </td>
+          {% if can.view_salary %}<td class="num">{{ e.get_salary_info() }}</td>{% endif %}
+          <td>
+            <div class="actions">
+              <a class="btn btn-outline btn-sm" href="{{ url_for('employee_details', employee_id=e.employee_id) }}">View</a>
+              {% if can.edit_employee %}
+              <a class="btn btn-outline btn-sm" href="{{ url_for('edit_employee', employee_id=e.employee_id) }}">Edit</a>
+              {% endif %}
+              {% if can.delete_employee %}
+              <form class="inline" method="post" action="{{ url_for('delete_employee', employee_id=e.employee_id) }}"
+                    data-confirm="Delete employee {{ e.name }} ({{ e.employee_id }})? Payroll history will be kept.">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button type="submit" class="btn btn-danger-outline btn-sm">Delete</button>
+              </form>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">
+    <h3>No employees yet</h3>
+    <p>Add your first employee to get started.</p>
+    {% if can.add_employee %}<a href="{{ url_for('add_employee') }}" class="btn btn-accent">Add employee</a>{% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

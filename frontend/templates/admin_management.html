@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% block title %}User Management{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>User management</h1>
+    <p>Create and manage the login accounts your role is responsible for.</p>
+  </div>
+</div>
+
+{% if roles %}
+<div class="card">
+  <h2>Create account</h2>
+  <form method="post" action="{{ url_for('user_management') }}" class="validate" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="form-grid">
+      <div class="field">
+        <label for="username">Username</label>
+        <input class="input" type="text" id="username" name="username" minlength="3" maxlength="20"
+               pattern="[A-Za-z0-9_]+" value="{{ form.get('username', '') }}" autocomplete="off" required>
+        <span class="hint">3&ndash;20 letters, numbers or underscore.</span>
+        <span class="error-text">Use 3&ndash;20 letters, numbers or underscore.</span>
+      </div>
+      <div class="field">
+        <label for="role">Role</label>
+        <select class="input" id="role" name="role" required>
+          {% for r in roles %}
+          <option value="{{ r.value }}" {{ 'selected' if form.get('role') == r.value }}>{{ r.label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <div class="input-group">
+          <input class="input" type="password" id="password" name="password" minlength="8" maxlength="128"
+                 autocomplete="new-password" data-match-source required>
+          <button type="button" class="toggle-pw" data-target="password" aria-pressed="false">Show</button>
+        </div>
+        <span class="hint">At least 8 characters.</span>
+        <span class="error-text">Password must be at least 8 characters.</span>
+      </div>
+      <div class="field">
+        <label for="confirm_password">Confirm password</label>
+        <input class="input" type="password" id="confirm_password" name="confirm_password" minlength="8"
+               autocomplete="new-password" data-match-target required>
+        <span class="error-text">Passwords must match.</span>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Create account</button>
+    </div>
+  </form>
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="card-head"><h2>Accounts ({{ accounts|length }})</h2></div>
+  {% if accounts %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Username</th><th>Role</th><th>Status</th><th>Created</th><th>Manage</th></tr>
+      </thead>
+      <tbody>
+      {% for a in accounts %}
+        <tr>
+          <td><strong>{{ a.username }}</strong></td>
+          <td>
+            {% if can.change_roles and a.role in ['admin', 'hr_manager'] %}
+            <form class="inline" method="post" action="{{ url_for('change_user_role', username=a.username) }}"
+                  data-confirm="Change the role of {{ a.username }}?">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <div class="actions">
+                <select class="input" name="role" aria-label="Role for {{ a.username }}" style="width:auto;padding:.3rem .5rem">
+                  {% for r in switchable %}
+                  <option value="{{ r.value }}" {{ 'selected' if a.role == r.value }}>{{ r.label }}</option>
+                  {% endfor %}
+                </select>
+                <button type="submit" class="btn btn-outline btn-sm">Update role</button>
+              </div>
+            </form>
+            {% else %}
+            <span class="badge badge-blue">{{ a.role_label }}</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if a.active %}<span class="badge badge-green">Active</span>
+            {% else %}<span class="badge badge-red">Inactive</span>{% endif %}
+          </td>
+          <td>{{ a.created_date or '-' }}</td>
+          <td>
+            <div class="actions">
+              {% if a.active %}
+              <form class="inline" method="post" action="{{ url_for('deactivate_user', username=a.username) }}"
+                    data-confirm="Deactivate {{ a.username }}? They will be logged out and cannot log in.">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button type="submit" class="btn btn-outline btn-sm">Deactivate</button>
+              </form>
+              {% else %}
+              <form class="inline" method="post" action="{{ url_for('activate_user', username=a.username) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button type="submit" class="btn btn-outline btn-sm">Activate</button>
+              </form>
+              {% endif %}
+              <button type="button" class="btn btn-outline btn-sm"
+                      data-reset-url="{{ url_for('reset_user_password', username=a.username) }}"
+                      data-reset-user="{{ a.username }}">Reset password</button>
+              <form class="inline" method="post" action="{{ url_for('delete_user', username=a.username) }}"
+                    data-confirm="Permanently delete the account {{ a.username }}? This cannot be undone.">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button type="submit" class="btn btn-danger-outline btn-sm">Delete</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty"><h3>No accounts yet</h3><p>Create an Admin or HR Manager account above.</p></div>
+  {% endif %}
+</div>
+
+<dialog id="resetDialog">
+  <h2>Reset password</h2>
+  <p>Set a new password for <strong data-username></strong>.</p>
+  <form method="post" action="#" class="validate" novalidate
+        data-confirm="Reset this account's password?">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="field" style="margin-bottom:.8rem">
+      <label for="new_password">New password</label>
+      <div class="input-group">
+        <input class="input" type="password" id="new_password" name="new_password" minlength="8" maxlength="128"
+               autocomplete="new-password" data-match-source required>
+        <button type="button" class="toggle-pw" data-target="new_password" aria-pressed="false">Show</button>
+      </div>
+      <span class="error-text">Password must be at least 8 characters.</span>
+    </div>
+    <div class="field">
+      <label for="reset_confirm">Confirm password</label>
+      <input class="input" type="password" id="reset_confirm" name="confirm_password" minlength="8"
+             autocomplete="new-password" data-match-target required>
+      <span class="error-text">Passwords must match.</span>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Save password</button>
+      <button type="button" class="btn btn-outline" data-close>Cancel</button>
+    </div>
+  </form>
+</dialog>
+{% endblock %}
