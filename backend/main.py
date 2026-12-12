@@ -19,7 +19,6 @@ from abc import ABC, abstractmethod
 
 from flask import Flask, render_template, request, redirect, url_for, flash, session
 from werkzeug.security import generate_password_hash, check_password_hash
-from vercel.blob import sync as blob
 
 
 # =====================================================================
@@ -36,6 +35,7 @@ if IS_VERCEL:
     DATA_DIR = "/tmp/data"
 
     from vercel.blob import sync as blob
+    from vercel.blob._internal.credentials import default_sync_credentials
 else:
     DATA_DIR = os.path.join(BASE_DIR, "data")
 
@@ -139,8 +139,12 @@ def read_json_list(file_path):
         blob_path = "payease-data/" + filename
 
         try:
+            # ?cache=0 reads the latest copy instead of a cached one
+            # (the cache can stay stale for up to 60 seconds).
+            store_id = default_sync_credentials().store_id.lower()
             result = blob.get_blob(
-                blob_path,
+                "https://" + store_id + ".private.blob.vercel-storage.com/"
+                + blob_path + "?cache=0",
                 access="private"
             )
             data = json.loads(result.body.decode("utf-8"))
@@ -1050,9 +1054,8 @@ class OrganizationManager:
                 req["status"] = decision
                 req["reviewed_by"] = reviewer_username
                 if decision == "Approved" and employee is not None:
-                    prof = read_profile(employee)
-                    bal = int(prof.get("leave_balance", 12))
-                    prof["leave_balance"] = max(0, bal - 1)
+                    bal = int(read_profile(employee).get("leave_balance", 12))
+                    employee.profile["leave_balance"] = max(0, bal - 1)
                     self.submit_attendance(
                         employee,
                         req.get("start_date", datetime.now().strftime("%Y-%m-%d")),
@@ -1461,6 +1464,13 @@ class UserManager:
         role = validate_role(role, creator.creatable_roles())
         self.__add_user(username, password, role, employee_id=employee_id)
 
+    def create_employee_login(self, actor, username, password, employee_id):
+        if not actor.can_manage_role(EMPLOYEE):
+            raise PayrollError("You are not allowed to create employee logins.")
+        if self.login_of(employee_id) is not None:
+            raise PayrollError("This employee already has a login.")
+        self.__add_user(username, password, EMPLOYEE, employee_id=employee_id)
+
     def change_role(self, actor, username, new_role):
         if not actor.has_permission("change_roles"):
             raise PayrollError("Only the Super Admin can change roles.")
@@ -1543,7 +1553,7 @@ app.secret_key = get_secret_key()
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(hours=SESSION_HOURS)
-if os.environ.get("PAYEASE_HTTPS") == "1":
+if IS_VERCEL or os.environ.get("PAYEASE_HTTPS") == "1":
     app.config["SESSION_COOKIE_SECURE"] = True
 
 payroll_system = PayrollSystem(EMPLOYEES_FILE, HISTORY_FILE)
@@ -1553,6 +1563,34 @@ activity_logger = ActivityLogger(ACTIVITY_FILE)
 org_manager = OrganizationManager(ATTENDANCE_FILE, LEAVES_FILE)
 
 failed_logins = {}
+
+
+def create_super_admin_from_env():
+    """Vercel has no terminal, so the first Super Admin comes from env variables."""
+    username = os.environ.get("PAYEASE_ADMIN_USERNAME")
+    password = os.environ.get("PAYEASE_ADMIN_PASSWORD")
+    if username and password and not user_manager.super_admin_exists():
+        try:
+            user_manager.create_super_admin(username, password)
+        except PayrollError as err:
+            print("Could not create Super Admin: " + str(err))
+
+
+create_super_admin_from_env()
+
+
+@app.before_request
+def reload_data():
+    """Vercel runs several server copies, so each request loads fresh data."""
+    if not IS_VERCEL or request.endpoint == "static":
+        return None
+    payroll_system.load_employees()
+    payroll_system.load_history()
+    user_manager.load_users()
+    department_registry.load_departments()
+    activity_logger.load_logs()
+    org_manager.load_all()
+    return None
 
 
 def sync_managers():
@@ -1811,6 +1849,7 @@ def my_profile():
         TEMPLATES["profile"],
         employee=emp,
         profile=read_profile(emp),
+        department=department_registry.find_department(read_profile(emp).get("department_id", "")),
         records=emp_records,
         attendance_records=list(reversed(emp_attendance)),
         leave_records=list(reversed(emp_leaves)),
@@ -1844,6 +1883,29 @@ def employee_details(employee_id):
         login=user_manager.login_of(emp.employee_id),
         department=dept,
     )
+
+
+@app.route("/employee_details/<employee_id>/login", methods=["POST"])
+def create_employee_login(employee_id):
+    denied = permission_check("manage_users")
+    if denied is not None:
+        return denied
+    emp = payroll_system.find_employee(employee_id)
+    if emp is None:
+        flash("Employee not found.", "error")
+        return redirect(url_for("view_employees"))
+    try:
+        user_manager.create_employee_login(
+            get_user_object(),
+            request.form.get("username"),
+            request.form.get("password"),
+            emp.employee_id,
+        )
+        log_activity("Created login for employee " + emp.employee_id)
+        flash("Employee login created.", "success")
+    except PayrollError as err:
+        flash(str(err), "error")
+    return redirect(url_for("employee_details", employee_id=emp.employee_id))
 
 
 @app.route("/add_employee", methods=["GET", "POST"])
