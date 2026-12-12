@@ -1,0 +1,21 @@
+[
+    {
+        "record_id": 1,
+        "employee_id": "emp_123",
+        "employee_name": "emaan",
+        "job_role": "HR",
+        "employee_type": "Full-Time",
+        "payroll_period": "2026-12",
+        "monthly_salary": 90.0,
+        "hourly_rate": 0,
+        "working_hours": 0,
+        "base_pay": 90.0,
+        "bonus": 89.0,
+        "gross_salary": 179.0,
+        "deductions": 8.0,
+        "net_salary": 171.0,
+        "calculation_date": "2026-12-13 00:03:52",
+        "status": "active",
+        "corrects_record_id": null
+    }
+]

@@ -1,0 +1,16 @@
+[
+    {
+        "employee_id": "emp_123",
+        "name": "emaan",
+        "job_role": "HR",
+        "employee_type": "Full-Time",
+        "monthly_salary": 90.0
+    },
+    {
+        "employee_id": "ali1234",
+        "name": "ali",
+        "job_role": "employee",
+        "employee_type": "Part-Time",
+        "hourly_rate": 99.0
+    }
+]
