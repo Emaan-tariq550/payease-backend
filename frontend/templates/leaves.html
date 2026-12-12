@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Leaves{% endblock %}
+
+{% block content %}
+<div class="page-head"><div><h1>Leaves</h1><p>Leave requests and their status.</p></div></div>
+
+{% if can.submit_leave %}
+<div class="card form-narrow">
+  <h2>Request leave</h2>
+  <form method="post" action="{{ url_for('leaves_page') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="form-grid">
+      <div class="field"><label for="leave_type">Leave type</label>
+        <select class="input" id="leave_type" name="leave_type"><option>Casual</option><option>Sick</option><option>Annual</option></select></div>
+      <div class="field"><label for="start_date">Start date</label><input class="input" type="date" id="start_date" name="start_date" required></div>
+      <div class="field"><label for="end_date">End date</label><input class="input" type="date" id="end_date" name="end_date" required></div>
+      <div class="field"><label for="reason">Reason</label><input class="input" id="reason" name="reason" maxlength="200" required></div>
+    </div>
+    <div class="form-actions"><button class="btn btn-primary">Submit request</button></div>
+  </form>
+</div>
+{% endif %}
+
+<div class="card">
+  {% if leaves %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Employee</th><th>Type</th><th>From</th><th>To</th><th>Reason</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+      {% for l in leaves %}
+        <tr>
+          <td>{{ l.employee_id }} - {{ l.employee_name }}</td><td>{{ l.leave_type }}</td>
+          <td>{{ l.start_date }}</td><td>{{ l.end_date }}</td><td>{{ l.reason }}</td><td>{{ l.status }}</td>
+          <td>
+            {% if l.status == 'Pending' and (can.decide_leaves or can.review_leaves) and l.employee_id != current_user.get('employee_id') %}
+            <form method="post" action="{{ url_for('decide_leave_route', leave_id=l.leave_id) }}" class="btn-row">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <button class="btn btn-primary btn-sm" name="decision" value="Approved">Approve</button>
+              <button class="btn btn-outline btn-sm" name="decision" value="Rejected">Reject</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}<div class="empty"><h3>No leave requests yet</h3></div>{% endif %}
+</div>
+{% endblock %}

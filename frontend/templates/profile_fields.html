@@ -3,11 +3,11 @@
   <div class="field"><label for="department_id">Department</label>
     <select class="input" id="department_id" name="department_id">
       <option value="">Not assigned</option>
-      {% for d in all_departments %}<option value="{{ d.department_id }}" {{ 'selected' if request.form.get('department_id', p.get('department_id')) == d.department_id }}>{{ d.name }}</option>{% endfor %}
+      {% for d in departments %}<option value="{{ d.department_id }}" {{ 'selected' if request.form.get('department_id', p.get('department_id')) == d.department_id }}>{{ d.name }}</option>{% endfor %}
     </select></div>
-  <div class="field"><label for="status">Employment status</label>
-    <select class="input" id="status" name="status">
-      {% for s in employee_statuses %}<option {{ 'selected' if request.form.get('status', p.get('status', 'Active')) == s }}>{{ s }}</option>{% endfor %}
+  <div class="field"><label for="employment_status">Employment status</label>
+    <select class="input" id="employment_status" name="employment_status">
+      {% for s in statuses %}<option {{ 'selected' if request.form.get('employment_status', p.get('employment_status', 'Active')) == s }}>{{ s }}</option>{% endfor %}
     </select></div>
   {% for key, label, kind in [('email','Email','email'), ('phone','Phone','tel'), ('joining_date','Joining date','date')] %}
   <div class="field"><label for="{{ key }}">{{ label }}</label>

@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -29,37 +30,56 @@
     <div class="brand"><span class="brand-mark">P</span> {{ company_name }}</div>
     <ul class="nav">
       {% set ep = request.endpoint %}
+
       {% if can.view_dashboard %}
       <li><a href="{{ url_for('dashboard') }}" class="{{ 'active' if ep == 'dashboard' }}">{{ icon('home') }} Dashboard</a></li>
       {% endif %}
+
       {% if can.view_employees %}
       <li><a href="{{ url_for('view_employees') }}" class="{{ 'active' if ep in ['view_employees', 'employee_details', 'edit_employee'] }}">{{ icon('users') }} Employees</a></li>
       {% endif %}
+
       {% if can.add_employee %}
       <li><a href="{{ url_for('add_employee') }}" class="{{ 'active' if ep == 'add_employee' }}">{{ icon('plus') }} Add Employee</a></li>
       {% endif %}
+
       {% if can.search_employees %}
       <li><a href="{{ url_for('search') }}" class="{{ 'active' if ep == 'search' }}">{{ icon('search') }} Search Employees</a></li>
       {% endif %}
+
       {% if can.calculate_payroll %}
       <li><a href="{{ url_for('payroll') }}" class="{{ 'active' if ep in ['payroll', 'correct_payroll'] }}">{{ icon('calc') }} Calculate Payroll</a></li>
       {% endif %}
+
       {% if can.view_history %}
       <li><a href="{{ url_for('history') }}" class="{{ 'active' if ep in ['history', 'payslip'] }}">{{ icon('history') }} Payroll History</a></li>
       {% endif %}
+
       {% if can.view_own_profile %}
       <li><a href="{{ url_for('my_profile') }}">{{ icon('users') }} My Profile</a></li>
       {% endif %}
+
+      {% if can.view_attendance or can.view_own_attendance %}
+      <li><a href="{{ url_for('attendance_page') }}" class="{{ 'active' if ep == 'attendance_page' }}">{{ icon('list') }} Attendance</a></li>
+      {% endif %}
+
+      {% if can.view_leaves or can.view_own_leaves %}
+      <li><a href="{{ url_for('leaves_page') }}" class="{{ 'active' if ep == 'leaves_page' }}">{{ icon('history') }} Leaves</a></li>
+      {% endif %}
+
       {% if can.view_departments %}
       <li><a href="{{ url_for('departments') }}" class="{{ 'active' if ep in ['departments', 'edit_department'] }}">{{ icon('building') }} Departments</a></li>
       {% endif %}
+
       {% if can.manage_users %}
       <li><a href="{{ url_for('user_management') }}" class="{{ 'active' if ep == 'user_management' }}">{{ icon('shield') }} User Management</a></li>
       {% endif %}
+
       {% if can.view_activity_logs %}
       <li><a href="{{ url_for('activity_logs') }}" class="{{ 'active' if ep == 'activity_logs' }}">{{ icon('list') }} Activity Log</a></li>
       {% endif %}
     </ul>
+
     <div class="sidebar-foot">
       <form method="post" action="{{ url_for('logout') }}" class="nav" style="padding:0;margin:0">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
@@ -67,6 +87,7 @@
       </form>
     </div>
   </aside>
+
   <div class="backdrop" id="sidebarBackdrop"></div>
 
   <div class="main">
@@ -75,9 +96,13 @@
         <button class="menu-btn" id="menuToggle" type="button" aria-label="Toggle navigation">&#9776;</button>
         <strong>{% block topbar_title %}{{ self.title() }}{% endblock %}</strong>
       </div>
+
       {% if current_user %}
       <div class="user-chip">
-        <div class="user-meta"><strong>{{ current_user.username }}</strong><span>{{ role_label }}</span></div>
+        <div class="user-meta">
+          <strong>{{ current_user.username }}</strong>
+          <span>{{ role_label }}</span>
+        </div>
         <div class="avatar">{{ current_user.username[0]|upper }}</div>
       </div>
       {% endif %}
@@ -101,6 +126,7 @@
     </main>
   </div>
 </div>
+
 <script src="{{ url_for('static', filename='js/script.js') }}"></script>
 <script src="{{ url_for('static', filename='js/animations.js') }}"></script>
 {% block scripts %}{% endblock %}

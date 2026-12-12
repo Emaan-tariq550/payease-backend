@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Attendance{% endblock %}
+
+{% block content %}
+<div class="page-head"><div><h1>Attendance</h1><p>Daily attendance records.</p></div></div>
+
+{% if can.submit_attendance or can.verify_attendance %}
+<div class="card form-narrow">
+  <h2>Add record</h2>
+  <form method="post" action="{{ url_for('attendance_page') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="form-grid">
+      <div class="field"><label for="employee_id">Employee</label>
+        <select class="input" id="employee_id" name="employee_id" required>
+          {% for e in employees %}<option value="{{ e.employee_id }}">{{ e.employee_id }} - {{ e.name }}</option>{% endfor %}
+        </select></div>
+      <div class="field"><label for="date">Date</label><input class="input" type="date" id="date" name="date" required></div>
+      <div class="field"><label for="check_in">Check in</label><input class="input" type="time" id="check_in" name="check_in" value="09:00"></div>
+      <div class="field"><label for="check_out">Check out</label><input class="input" type="time" id="check_out" name="check_out" value="17:00"></div>
+      <div class="field"><label for="working_hours">Working hours</label><input class="input" type="number" min="0" step="0.5" id="working_hours" name="working_hours" value="8"></div>
+      <div class="field"><label for="status">Status</label>
+        <select class="input" id="status" name="status">{% for s in statuses %}<option>{{ s }}</option>{% endfor %}</select></div>
+    </div>
+    <div class="form-actions"><button class="btn btn-primary">Save record</button></div>
+  </form>
+</div>
+{% endif %}
+
+<div class="card">
+  {% if records %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Date</th><th>Employee</th><th>In</th><th>Out</th><th>Hours</th><th>Status</th><th>Verified</th></tr></thead>
+      <tbody>
+      {% for r in records %}
+        <tr>
+          <td>{{ r.date }}</td><td>{{ r.employee_id }} - {{ r.employee_name }}</td>
+          <td>{{ r.check_in }}</td><td>{{ r.check_out }}</td><td>{{ r.working_hours }}</td><td>{{ r.status }}</td>
+          <td>
+            {% if r.verified %}<span class="badge badge-green">Yes</span>
+            {% elif can.verify_attendance %}
+            <form method="post" action="{{ url_for('verify_attendance_route', record_id=r.record_id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <button class="btn btn-outline btn-sm">Verify</button>
+            </form>
+            {% else %}No{% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}<div class="empty"><h3>No attendance records yet</h3></div>{% endif %}
+</div>
+{% endblock %}
