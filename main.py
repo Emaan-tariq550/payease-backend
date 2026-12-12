@@ -26,8 +26,15 @@ from werkzeug.security import generate_password_hash, check_password_hash
 # =====================================================================
 COMPANY_NAME = "PayEase"
 
+
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DATA_DIR = os.path.join(BASE_DIR, "data")
+
+# Use Vercel's temporary writable directory when deployed
+if os.environ.get("VERCEL"):
+    DATA_DIR = "/tmp/data"
+else:
+    DATA_DIR = os.path.join(BASE_DIR, "data")
+
 
 EMPLOYEES_FILE = os.path.join(DATA_DIR, "employees.json")
 HISTORY_FILE = os.path.join(DATA_DIR, "payroll_history.json")
